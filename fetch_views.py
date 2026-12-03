@@ -10,13 +10,17 @@ import time
 import urllib.request
 import urllib.error
 from pathlib import Path
+from urllib.parse import urlencode
 
 APIFY_ACTOR = "apify~instagram-reel-scraper"
 APIFY_BASE = "https://api.apify.com/v2"
 
 
-def apify_request(method: str, path: str, token: str, body: dict = None) -> dict:
-    url = f"{APIFY_BASE}{path}?token={token}"
+def apify_request(
+    method: str, path: str, token: str, body: dict = None, *, query: dict = None
+) -> dict:
+    params = {**(query or {}), "token": token}
+    url = f"{APIFY_BASE}{path}?{urlencode(params)}"
     data = json.dumps(body).encode() if body else None
     req = urllib.request.Request(
         url, data=data, method=method,
@@ -111,7 +115,7 @@ def main():
 
     dataset_id = status["data"]["defaultDatasetId"]
     items_data = apify_request(
-        "GET", f"/datasets/{dataset_id}/items?limit={limit}", token,
+        "GET", f"/datasets/{dataset_id}/items", token, query={"limit": limit},
     )
     # items_data может быть списком или dict с полем items
     items = items_data if isinstance(items_data, list) else items_data.get("items", [])
